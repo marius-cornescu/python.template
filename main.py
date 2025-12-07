@@ -1,108 +1,74 @@
 #!/usr/bin/env python
-import os
 import sys
-import uuid
-import socket
-from optparse import OptionParser
+import os
 
-from RtzanLibrary.core.common.version import VERSION
+import argparse
+import datetime
 
-__author__ = 'Marius Cornescu'
-__email__ = 'marius_cornescu@yahoo.com'
-__copyright__ = '2019'
-##########################################################################################################
-def validateParameters(opts):
-    #
-	sys.exit(1)
-    #
-#########################################
-def start_app(opts):
-    host = opts.address
-    port = opts.port
-    test_type = opts.test_type
-    test_file = opts.test_file
-    analyser = opts.analyser
-    single = opts.single
-    debug = options.debug
-    #
-    me = SingleInstance()
-    #
-    configuration.APP_ID = uuid.uuid1()
-    configuration.APP_HOST = host
-    configuration.APP_PORT = port
-    #
-#########################################
-class SingleInstance:
-    def __init__(self):
-        import tempfile
-        self.lockfile = os.path.normpath(tempfile.gettempdir() + '/rtzan_app.lock')
-        if sys.platform == 'win32':
-            try:
-                # file already exists, we try to remove (in case previous execution was interrupted)
-                if os.path.exists(self.lockfile):
-                    os.unlink(self.lockfile)
-                self.fd = os.open(self.lockfile, os.O_CREAT|os.O_EXCL|os.O_RDWR)
-            except OSError, e:
-                if e.errno == 13:
-                    print "Another instance is already running, quitting."
-                    sys.exit(-1)
-                print e.errno
-                raise
-        else: # non Windows
-            import fcntl
-            self.fp = open(self.lockfile, 'w')
-            try:
-                fcntl.lockf(self.fp, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except IOError:
-                print "Another instance is already running, quitting."
-                sys.exit(-1)
-
-    def __del__(self):
-        if sys.platform == 'win32':
-            if hasattr(self, 'fd'):
-                os.close(self.fd)
-                os.unlink(self.lockfile)
+from generic import setup_cleanup_on_exit, callback_on_exit
+from generic.config import set_active_config
+from generic.config_logging import init_logging
 
 ##########################################################################################################
 
-#---------------------------------------------------------------------------------------------------------
-if __name__ == "__main__":
-    parser = OptionParser(
-        usage="usage: %prog",
-        version="%prog " + VERSION
-    )
-    #
-    parser.add_option(
-        "-d", "--debug",
-        action="store_true",
-        dest="debug",
-        help="debug mode"
-    )
-    #
-    (options, args) = parser.parse_args()
 
-    print '=============================================================================='
+def main():
+    parser = argparse.ArgumentParser(
+        description='??')
 
-    from RtzanLibrary.core.common import log, configuration
+    parser.add_argument(
+        '--target_env', metavar='target_env', type=str,
+        help='target environment (TEST/PROD)')
 
-    validateParameters(options)
 
-    log.LOGGER.info('=============================================================================================')
-    log.LOGGER.info('STARTING RTZAN APPLICATION v%s' % VERSION)
-    log.LOGGER.info('=============================================================================================')
-    log.LOGGER.info('Parameters: %s' % str(options))
-    log.LOGGER.info('=============================================================================================')
-    log.LOGGER.info('\n%s' % configuration.CONTROLLERS_REPORT)
-    log.LOGGER.info('=============================================================================================')
-    log.LOGGER.debug('Configuration: %s' % str(configuration.CONTROLLERS))
-    log.LOGGER.debug('=============================================================================================')
+    parser.add_argument("--static_data", nargs='?', type=bool,
+                        const=True, default=False)
+
+    args = parser.parse_args()
+
+    active_config = set_active_config(args.target_env, get_app_name())
+    logging = init_logging(active_config)
+
+    logging.info('>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
+    logging.info('>> ??? >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
+
+
+    logging.info('')
+    logging.info('<< ??? <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+    logging.info('>> ??? >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
+
+
+    logging.info('')
+    logging.info('<< ??? <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+    logging.info('>> ??? >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>')
+
+
+    logging.info('')
+    logging.info('<< ??? <<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+    logging.info('<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<')
+
+##########################################################################################################
+
+def get_app_name():
+    return os.path.splitext(os.path.basename(__file__))[0]
+
+##########################################################################################################
+
+
+if __name__ == '__main__':
+    start_time = datetime.datetime.now()
+    sys.__stdout__.write('%s \n' % start_time.ctime())
+    sys.__stdout__.flush()
 
     try:
-        # Start the app
-        start_app(options)
-    except BaseException as e:
-        import traceback
-        exc_type, exc_value, exc_traceback = sys.exc_info()
-        log.LOGGER.error(''.join(traceback.format_exception(exc_type, exc_value, exc_traceback)))
-        sys.exit(1)
+        setup_cleanup_on_exit()
+        main()
+    except KeyboardInterrupt:
+        # Handle Ctrl+C gracefully
+        print("KeyboardInterrupt received, exiting...")
+        callback_on_exit()
 
+    end_time = datetime.datetime.now()
+    sys.__stdout__.write('%s \n' % end_time.ctime())
+    sys.__stdout__.write('TOTAL DURATION = %s \n' % (end_time - start_time))
+    sys.__stdout__.flush()
